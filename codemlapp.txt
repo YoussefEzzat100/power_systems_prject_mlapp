@@ -1,0 +1,886 @@
+classdef Power_Project  matlab.apps.AppBase
+
+    % Properties that correspond to app components
+    properties (Access = public)
+        UIFigure                      matlab.ui.Figure
+        TabGroup                      matlab.ui.container.TabGroup
+        UserInputTab                  matlab.ui.container.Tab
+        Panel                         matlab.ui.container.Panel
+        Symmetricalspacing            matlab.ui.container.Panel
+        DistanceBetweenPhasesmEditField  matlab.ui.control.NumericEditField
+        DistanceBetweenPhasesmEditFieldLabel  matlab.ui.control.Label
+        MediumModel                   matlab.ui.control.EditField
+        ShortModel                    matlab.ui.control.EditField
+        Resistivity                   matlab.ui.container.Panel
+        ResistivityEditField          matlab.ui.control.NumericEditField
+        ResistivityEditFieldLabel     matlab.ui.control.Label
+        Unsymmetricalspacing          matlab.ui.container.Panel
+        DistanceBetweenPhaseACmEditField  matlab.ui.control.NumericEditField
+        DistanceBetweenPhaseACmEditFieldLabel  matlab.ui.control.Label
+        DistanceBetweenPhaseBCmEditField  matlab.ui.control.NumericEditField
+        DistanceBetweenPhaseBCmEditFieldLabel  matlab.ui.control.Label
+        DistanceBetweenPhaseABmEditField  matlab.ui.control.NumericEditField
+        DistanceBetweenPhaseABmEditFieldLabel  matlab.ui.control.Label
+        CalculateButton               matlab.ui.control.Button
+        RecievingEndVoltagelinelineVEditField  matlab.ui.control.NumericEditField
+        RecievingEndVoltagelinelineVEditFieldLabel  matlab.ui.control.Label
+        FrequencyHzEditField          matlab.ui.control.NumericEditField
+        FrequencyHzEditFieldLabel     matlab.ui.control.Label
+        ConductorDiametercmEditField  matlab.ui.control.NumericEditField
+        ConductorDiametercmEditFieldLabel  matlab.ui.control.Label
+        TransmitionLineLengthKmEditField  matlab.ui.control.NumericEditField
+        TransmitionLineLengthKmEditFieldLabel  matlab.ui.control.Label
+        Typeofspacing                 matlab.ui.container.ButtonGroup
+        UnsymmetricalspacingButton    matlab.ui.control.RadioButton
+        SymmetricalspacingButton      matlab.ui.control.RadioButton
+        Resistivtiy                   matlab.ui.container.ButtonGroup
+        OtherButton                   matlab.ui.control.RadioButton
+        AluminiumButton               matlab.ui.control.RadioButton
+        CopperButton                  matlab.ui.control.RadioButton
+        Model                         matlab.ui.container.ButtonGroup
+        TButton                       matlab.ui.control.RadioButton
+        Button                        matlab.ui.control.RadioButton
+        TextArea                      matlab.ui.control.TextArea
+        TLParametersModelTab          matlab.ui.container.Tab
+        TextArea_2                    matlab.ui.control.TextArea
+        Panel_2                       matlab.ui.container.Panel
+        CapacitanceEditField          matlab.ui.control.EditField
+        CapacitanceEditFieldLabel     matlab.ui.control.Label
+        InductanceEditField           matlab.ui.control.EditField
+        InductanceEditFieldLabel      matlab.ui.control.Label
+        ResistanceEditField           matlab.ui.control.EditField
+        ResistanceEditFieldLabel      matlab.ui.control.Label
+        T                             matlab.ui.control.EditField
+        PI                            matlab.ui.control.EditField
+        Sm                            matlab.ui.control.EditField
+        EditField_4                   matlab.ui.control.EditField
+        EditField_3                   matlab.ui.control.EditField
+        EditField_2                   matlab.ui.control.EditField
+        EditField                     matlab.ui.control.EditField
+        Panel_3                       matlab.ui.container.Panel
+        DEditField                    matlab.ui.control.EditField
+        DEditFieldLabel               matlab.ui.control.Label
+        BEditField                    matlab.ui.control.EditField
+        BEditFieldLabel               matlab.ui.control.Label
+        CEditField                    matlab.ui.control.EditField
+        CEditFieldLabel               matlab.ui.control.Label
+        AEditField                    matlab.ui.control.EditField
+        AEditFieldLabel               matlab.ui.control.Label
+        CaseITab                      matlab.ui.container.Tab
+        Eff                           matlab.ui.control.UIAxes
+        V_R                           matlab.ui.control.UIAxes
+        CaseIITab                     matlab.ui.container.Tab
+        efflead                       matlab.ui.control.UIAxes
+        efflag                        matlab.ui.control.UIAxes
+        vRlead                        matlab.ui.control.UIAxes
+        vRlag                         matlab.ui.control.UIAxes
+    end
+
+    % Callbacks that handle component events
+    methods (Access = private)
+
+        % Value changed function TransmitionLineLengthKmEditField
+        function TransmitionLineLengthKmEditFieldValueChanged(app, event)
+            value = app.TransmitionLineLengthKmEditField.Value;
+            if value  80
+                app.Model.Visible=off;
+                app.ShortModel.Visible=on;
+                app.MediumModel.Visible=off;
+                
+            else
+                app.Model.Visible=on;
+                app.ShortModel.Visible=off;
+                app.MediumModel.Visible=on;
+            end
+            
+        end
+
+        % Selection changed function Typeofspacing
+        function TypeofspacingSelectionChanged(app, event)
+            selectedButton = app.Typeofspacing.SelectedObject;
+            if selectedButton == app.SymmetricalspacingButton
+                app.Symmetricalspacing.Visible='on';
+                app.Unsymmetricalspacing.Visible='off';
+            else
+                app.Symmetricalspacing.Visible='off';
+                app.Unsymmetricalspacing.Visible='on';
+            end
+        end
+
+        % Selection changed function Resistivtiy
+        function ResistivtiySelectionChanged(app, event)
+            selectedButton = app.Resistivtiy.SelectedObject;
+            if selectedButton == app.OtherButton
+                app.Resistivity.Visible=on;
+            else
+                app.Resistivity.Visible=off;
+            end
+        end
+
+        % Button pushed function CalculateButton
+        function CalculateButtonPushed(app, event)
+            
+            %===============================================================================================
+            % Important_Constants
+            eps0 = 8.85E-12;
+            mu0 = 4pi1E-7;
+            
+            % Paramiters_Functions
+            GMD = @(D1,D2,D3) nthroot((D1.D2.D3),3);%units in (m)
+            GMR = @(diameter) 0.5 . diameter . exp(-0.25);%units in (m)
+            
+            Resistance_AC = @(resistivity,length,diameter) 4.4 . resistivity . length .(pi . diameter.^2);%units in (ohms)
+            Inductance = @(GMR,GMD,length) (mu0.(2 . pi)) . length . log(GMD.GMR);%units in (H)
+            Capacitance = @(diameter,GMD,length) (2 . pi . eps0 . length) . log((2.GMD).diameter);%units in (F)
+            
+            Z=@(Resistance_AC,Inductance,Frequency) Resistance_AC + 1i . 2 . pi .Frequency . Inductance;
+            Y=@(Capacitance,Frequency) 1i . 2 . pi . Frequency . Capacitance;
+            
+            % Short_Model
+            A_Short= @(Z,Y) 1;
+            B_Short= @(Z,Y) Z;
+            C_Short= @(Z,Y) 0;
+            D_Short= @(Z,Y) 1;
+            
+            % Mediam_PI_Model
+            A_Medium_PI= @(Z,Y) 1 + Z.Y.0.5;
+            B_Medium_PI= @(Z,Y) Z;
+            C_Medium_PI= @(Z,Y) Y.(1 + Z.Y.0.25);
+            D_Medium_PI= @(Z,Y) 1 + Z.Y.0.5;
+            
+            % Mediam_T_Model
+            A_Medium_T= @(Z,Y) 1 + Z.Y.0.5;
+            B_Medium_T= @(Z,Y) Z.(1 + Z.Y.0.25);
+            C_Medium_T= @(Z,Y) Y;
+            D_Medium_T= @(Z,Y) 1 + Z.Y.0.5;
+            
+            % TL_EQ
+            Theta_I=@(pf) (pf~=-1).(acos(abs(pf)). sign(pf));%EX pf = -0.5 - 0.5 lagging
+            IR=@(Pav,VR,pf) Pav . (abs(pf) . VR . 3 ) . exp(1i . Theta_I(pf));
+            
+            VS=@(A,VR,B,IR) A . VR + B . IR;
+            IS=@(C,VR,D,IR) C . VR + D . IR;
+            
+            Power =@(V,I) 3. V . conj(I);%Complex_Power
+            Pf=@(V,I) abs(V . conj(I))real(V . conj(I));
+
+            Efficiency =@(VR,IR,VS,IS) real(Power(VR,IR)).100.real(Power(VS,IS));
+            Voltage_Regulation =@(VS,A,VR) ((abs(VS.A) - abs(VR)).100) . abs(VR);
+            %===============================================================================================
+            
+            % Getting_Parameters_From_User
+            
+            % 1)Geometric_Parameters_(Length,Diameter,Distance_Between_Phases)
+            
+            TL_len=app.TransmitionLineLengthKmEditField.Value . 1E3;                    
+            Cond_diameter=app.ConductorDiametercmEditField.Value . 1E-2;                 
+            
+        
+            if strcmp(app.Symmetricalspacing.Visible ,'on')
+
+                Dist_AB=app.DistanceBetweenPhasesmEditField.Value;                   
+                Dist_BC=Dist_AB;                    
+                Dist_AC=Dist_AB;                    
+            else
+
+                Dist_AB=app.DistanceBetweenPhaseABmEditField.Value;                    
+                Dist_BC=app.DistanceBetweenPhaseBCmEditField.Value;                    
+                Dist_AC=app.DistanceBetweenPhaseACmEditField.Value;                    
+            end
+            
+            % 2)Material_Parameters
+            
+            if app.AluminiumButton == app.Resistivtiy.SelectedObject
+                Cond_resistivity=2.82E-8;
+            elseif app.CopperButton == app.Resistivtiy.SelectedObject
+                Cond_resistivity=1.62E-8;
+            else
+                Cond_resistivity=app.ResistivityEditField.Value;
+            end
+            % 3)Power_Parameters
+            
+            Frequency=app.FrequencyHzEditField.Value;                  %Frequency
+            VR_L=app.RecievingEndVoltagelinelineVEditField.Value;                       %Recieving_End_Voltage_(line-line)
+           
+            if app.Model.SelectedObject == app.Button %Choice_For_What_Model_PI-1,T-0_When_TL_len  80km
+                PI_T=1; 
+            else 
+                PI_T=0;
+            end
+            
+            
+            % Calcultion_Of_TL_Parameters_And_ABCD_Parameters
+            gmd = GMD(Dist_AB,Dist_BC,Dist_AC);
+            gmr = GMR(Cond_diameter);
+            
+            TL_Resistance_AC = Resistance_AC(Cond_resistivity,TL_len,Cond_diameter);
+            TL_Inductance = Inductance(gmr,gmd,TL_len);
+            TL_Capacitance = Capacitance(Cond_diameter,gmd,TL_len);
+            
+            z=Z(TL_Resistance_AC,TL_Inductance,Frequency);
+            y=Y(TL_Capacitance,Frequency);
+            
+            if TL_len  80E3
+                app.Sm.Visible=on;
+                app.T.Visible=off;
+                app.PI.Visible=off;
+                A=A_Short(z,y);
+                B=B_Short(z,y);
+                C=C_Short(z,y);
+                D=D_Short(z,y);
+            elseif PI_T
+                app.Sm.Visible=off;
+                app.T.Visible=off;
+                app.PI.Visible=on;
+                A=A_Medium_PI(z,y);
+                B=B_Medium_PI(z,y);
+                C=C_Medium_PI(z,y);
+                D=D_Medium_PI(z,y);
+            else
+                app.Sm.Visible=off;
+                app.T.Visible=on;
+                app.PI.Visible=off;
+                A=A_Medium_T(z,y);
+                B=B_Medium_T(z,y);
+                C=C_Medium_T(z,y);
+                D=D_Medium_T(z,y);
+            end
+            
+            % Case_I
+            pf=-0.8;%lag
+            Pav_I=linspace(0,100,500).1000;
+            
+            Vr= VR_L . sqrt(3);%phase_voltage
+            Ir=IR(Pav_I,Vr,pf);
+            Vs=VS(A,Vr,B,Ir);%phase_voltage
+            Is=IS(C,Vr,D,Ir);
+            
+            eff_I = Efficiency(Vr,Ir,Vs,Is);
+            Volt_Reg_I = Voltage_Regulation(Vs,A,Vr);
+
+            % Case_II
+            pf_lead=linspace(0.3,1,500);
+            pf_lag=linspace(-0.3,-1,500);
+            Pav_II=100E3;
+            
+            Vr= VR_L . sqrt(3);%phase_voltage
+            Ir=IR(Pav_II,Vr,pf_lead);
+            Vs=VS(A,Vr,B,Ir);%phase_voltage
+            Is=IS(C,Vr,D,Ir);
+            
+            eff_II_lead = Efficiency(Vr,Ir,Vs,Is);
+            Volt_Reg_II_lead = Voltage_Regulation(Vs,A,Vr);
+            
+            Vr= VR_L . sqrt(3);%phase_voltage
+            Ir=IR(Pav_II,Vr,pf_lag);
+            Vs=VS(A,Vr,B,Ir);%phase_voltage
+            Is=IS(C,Vr,D,Ir);
+            
+            eff_II_lag = Efficiency(Vr,Ir,Vs,Is);
+            Volt_Reg_II_lag = Voltage_Regulation(Vs,A,Vr);
+            
+            %unit_select
+            c_unit=char(8709);
+            cu=0;
+            C_P=abs(C);
+            while (C_P  1)
+                C_P=C_P.1E3;
+                cu=cu+1;
+                if cu==4
+                    break;
+                end
+            end
+            if cu == 1
+                c_unit=char(109);
+            elseif cu ==2
+                c_unit=char(956);
+            elseif cu ==3
+                c_unit=char(110);
+            end
+            
+            cu=0;
+            CaP=TL_Capacitance;
+            while (CaP  1)
+                CaP=CaP.1E3;
+                cu=cu+1;
+                if cu==4
+                    break;
+                end
+            end
+            cap_unit=char(8709);
+            if cu == 1
+                cap_unit=char(109);
+            elseif cu ==2
+                cap_unit=char(956);
+            elseif cu ==3
+                cap_unit=char(110);
+            else
+                cap_unit=char(112);
+            end
+
+
+            %output
+            
+            app.ResistanceEditField.Value=sprintf('%.2f %s',TL_Resistance_AC,char(937));
+            app.InductanceEditField.Value=sprintf('%.2f H',TL_Inductance);
+            app.CapacitanceEditField.Value=sprintf('%.2f %sF',CaP,cap_unit);
+      
+            
+            angle_symbol = char(8736);
+            deg_symbol = char(176);
+            
+            app.AEditField.Value=sprintf('%.2f %s %.2f%s', abs(A)       , angle_symbol, rad2deg(angle(A)), deg_symbol);
+            app.BEditField.Value=sprintf('%.2f %s %.2f%s %s', abs(B)       , angle_symbol, rad2deg(angle(B)), deg_symbol,char(937));
+            app.CEditField.Value=sprintf('%.2f %s %.2f%s %sS', abs(C_P), angle_symbol, rad2deg(angle(C)), deg_symbol,c_unit);
+            app.DEditField.Value=sprintf('%.2f %s %.2f%s', abs(D)       , angle_symbol, rad2deg(angle(D)), deg_symbol);
+
+            plot(app.V_R,Pav_I.1E-3,Volt_Reg_I);
+            plot(app.Eff,Pav_I.1E-3,eff_I);
+
+            plot(app.vRlag,pf_lag.-1,Volt_Reg_II_lag,Color,'r');
+            plot(app.vRlead,pf_lead,Volt_Reg_II_lead,'Color','m');
+            plot(app.efflag,pf_lag.-1,eff_II_lag,'Color','r');
+            plot(app.efflead,pf_lead,eff_II_lead,'Color','m');
+        end
+    end
+
+    % Component initialization
+    methods (Access = private)
+
+        % Create UIFigure and components
+        function createComponents(app)
+
+            % Create UIFigure and hide until all components are created
+            app.UIFigure = uifigure('Visible', 'off');
+            app.UIFigure.Position = [100 100 763 687];
+            app.UIFigure.Name = 'MATLAB App';
+
+            % Create TabGroup
+            app.TabGroup = uitabgroup(app.UIFigure);
+            app.TabGroup.Position = [1 1 763 687];
+
+            % Create UserInputTab
+            app.UserInputTab = uitab(app.TabGroup);
+            app.UserInputTab.Title = 'User Input';
+            app.UserInputTab.BackgroundColor = [1 1 1];
+
+            % Create TextArea
+            app.TextArea = uitextarea(app.UserInputTab);
+            app.TextArea.HorizontalAlignment = 'center';
+            app.TextArea.FontSize = 24;
+            app.TextArea.FontColor = [1 1 1];
+            app.TextArea.BackgroundColor = [0.0745 0.6235 1];
+            app.TextArea.Position = [69 576 627 43];
+            app.TextArea.Value = {'Transmition Line '};
+
+            % Create Panel
+            app.Panel = uipanel(app.UserInputTab);
+            app.Panel.BackgroundColor = [0.651 0.651 0.651];
+            app.Panel.Position = [70 68 627 484];
+
+            % Create Model
+            app.Model = uibuttongroup(app.Panel);
+            app.Model.BorderType = 'none';
+            app.Model.Visible = 'off';
+            app.Model.BackgroundColor = [0.651 0.651 0.651];
+            app.Model.Position = [438 398 107 73];
+
+            % Create Button
+            app.Button = uiradiobutton(app.Model);
+            app.Button.Text = 'Π';
+            app.Button.FontColor = [1 1 1];
+            app.Button.Position = [11 27 31 22];
+            app.Button.Value = true;
+
+            % Create TButton
+            app.TButton = uiradiobutton(app.Model);
+            app.TButton.Text = 'T';
+            app.TButton.FontColor = [1 1 1];
+            app.TButton.Position = [11 5 65 22];
+
+            % Create Resistivtiy
+            app.Resistivtiy = uibuttongroup(app.Panel);
+            app.Resistivtiy.SelectionChangedFcn = createCallbackFcn(app, @ResistivtiySelectionChanged, true);
+            app.Resistivtiy.BorderType = 'none';
+            app.Resistivtiy.BackgroundColor = [0.651 0.651 0.651];
+            app.Resistivtiy.Position = [330 279 100 106];
+
+            % Create CopperButton
+            app.CopperButton = uiradiobutton(app.Resistivtiy);
+            app.CopperButton.Text = 'Copper';
+            app.CopperButton.FontColor = [1 1 1];
+            app.CopperButton.Position = [11 60 61 22];
+            app.CopperButton.Value = true;
+
+            % Create AluminiumButton
+            app.AluminiumButton = uiradiobutton(app.Resistivtiy);
+            app.AluminiumButton.Text = 'Aluminium';
+            app.AluminiumButton.FontColor = [1 1 1];
+            app.AluminiumButton.Position = [11 37 78 22];
+
+            % Create OtherButton
+            app.OtherButton = uiradiobutton(app.Resistivtiy);
+            app.OtherButton.Text = 'Other';
+            app.OtherButton.FontColor = [1 1 1];
+            app.OtherButton.Position = [11 85 65 22];
+
+            % Create Typeofspacing
+            app.Typeofspacing = uibuttongroup(app.Panel);
+            app.Typeofspacing.SelectionChangedFcn = createCallbackFcn(app, @TypeofspacingSelectionChanged, true);
+            app.Typeofspacing.ForegroundColor = [1 1 1];
+            app.Typeofspacing.BorderType = 'none';
+            app.Typeofspacing.BorderWidth = 0;
+            app.Typeofspacing.BackgroundColor = [0.651 0.651 0.651];
+            app.Typeofspacing.Position = [6 181 316 74];
+
+            % Create SymmetricalspacingButton
+            app.SymmetricalspacingButton = uiradiobutton(app.Typeofspacing);
+            app.SymmetricalspacingButton.Text = 'Symmetrical spacing';
+            app.SymmetricalspacingButton.FontColor = [1 1 1];
+            app.SymmetricalspacingButton.Position = [11 28 133 22];
+            app.SymmetricalspacingButton.Value = true;
+
+            % Create UnsymmetricalspacingButton
+            app.UnsymmetricalspacingButton = uiradiobutton(app.Typeofspacing);
+            app.UnsymmetricalspacingButton.Text = 'Unsymmetrical spacing';
+            app.UnsymmetricalspacingButton.FontColor = [1 1 1];
+            app.UnsymmetricalspacingButton.Position = [11 6 146 22];
+
+            % Create TransmitionLineLengthKmEditFieldLabel
+            app.TransmitionLineLengthKmEditFieldLabel = uilabel(app.Panel);
+            app.TransmitionLineLengthKmEditFieldLabel.HorizontalAlignment = 'right';
+            app.TransmitionLineLengthKmEditFieldLabel.FontColor = [1 1 1];
+            app.TransmitionLineLengthKmEditFieldLabel.Position = [9 423 163 22];
+            app.TransmitionLineLengthKmEditFieldLabel.Text = 'Transmition Line Length (Km)';
+
+            % Create TransmitionLineLengthKmEditField
+            app.TransmitionLineLengthKmEditField = uieditfield(app.Panel, 'numeric');
+            app.TransmitionLineLengthKmEditField.ValueChangedFcn = createCallbackFcn(app, @TransmitionLineLengthKmEditFieldValueChanged, true);
+            app.TransmitionLineLengthKmEditField.FontColor = [1 1 1];
+            app.TransmitionLineLengthKmEditField.BackgroundColor = [0.502 0.502 0.502];
+            app.TransmitionLineLengthKmEditField.Position = [253 417 58 37];
+
+            % Create ConductorDiametercmEditFieldLabel
+            app.ConductorDiametercmEditFieldLabel = uilabel(app.Panel);
+            app.ConductorDiametercmEditFieldLabel.HorizontalAlignment = 'right';
+            app.ConductorDiametercmEditFieldLabel.FontColor = [1 1 1];
+            app.ConductorDiametercmEditFieldLabel.Position = [8 372 140 22];
+            app.ConductorDiametercmEditFieldLabel.Text = 'Conductor Diameter (cm)';
+
+            % Create ConductorDiametercmEditField
+            app.ConductorDiametercmEditField = uieditfield(app.Panel, 'numeric');
+            app.ConductorDiametercmEditField.FontColor = [1 1 1];
+            app.ConductorDiametercmEditField.BackgroundColor = [0.502 0.502 0.502];
+            app.ConductorDiametercmEditField.Position = [252 365 58 37];
+
+            % Create FrequencyHzEditFieldLabel
+            app.FrequencyHzEditFieldLabel = uilabel(app.Panel);
+            app.FrequencyHzEditFieldLabel.HorizontalAlignment = 'right';
+            app.FrequencyHzEditFieldLabel.FontColor = [1 1 1];
+            app.FrequencyHzEditFieldLabel.Position = [8 320 88 22];
+            app.FrequencyHzEditFieldLabel.Text = 'Frequency (Hz)';
+
+            % Create FrequencyHzEditField
+            app.FrequencyHzEditField = uieditfield(app.Panel, 'numeric');
+            app.FrequencyHzEditField.FontColor = [1 1 1];
+            app.FrequencyHzEditField.BackgroundColor = [0.502 0.502 0.502];
+            app.FrequencyHzEditField.Position = [253 313 58 37];
+
+            % Create RecievingEndVoltagelinelineVEditFieldLabel
+            app.RecievingEndVoltagelinelineVEditFieldLabel = uilabel(app.Panel);
+            app.RecievingEndVoltagelinelineVEditFieldLabel.HorizontalAlignment = 'right';
+            app.RecievingEndVoltagelinelineVEditFieldLabel.FontColor = [1 1 1];
+            app.RecievingEndVoltagelinelineVEditFieldLabel.Position = [9 269 199 22];
+            app.RecievingEndVoltagelinelineVEditFieldLabel.Text = 'Recieving End Voltage (line-line) (V)';
+
+            % Create RecievingEndVoltagelinelineVEditField
+            app.RecievingEndVoltagelinelineVEditField = uieditfield(app.Panel, 'numeric');
+            app.RecievingEndVoltagelinelineVEditField.FontColor = [1 1 1];
+            app.RecievingEndVoltagelinelineVEditField.BackgroundColor = [0.502 0.502 0.502];
+            app.RecievingEndVoltagelinelineVEditField.Position = [252 262 58 37];
+
+            % Create CalculateButton
+            app.CalculateButton = uibutton(app.Panel, 'push');
+            app.CalculateButton.ButtonPushedFcn = createCallbackFcn(app, @CalculateButtonPushed, true);
+            app.CalculateButton.BackgroundColor = [0.149 0.149 0.149];
+            app.CalculateButton.FontColor = [1 1 1];
+            app.CalculateButton.Position = [458 73 100 23];
+            app.CalculateButton.Text = 'Calculate';
+
+            % Create Unsymmetricalspacing
+            app.Unsymmetricalspacing = uipanel(app.Panel);
+            app.Unsymmetricalspacing.BorderType = 'none';
+            app.Unsymmetricalspacing.Visible = 'off';
+            app.Unsymmetricalspacing.BackgroundColor = [0.651 0.651 0.651];
+            app.Unsymmetricalspacing.Position = [6 9 374 173];
+
+            % Create DistanceBetweenPhaseABmEditFieldLabel
+            app.DistanceBetweenPhaseABmEditFieldLabel = uilabel(app.Unsymmetricalspacing);
+            app.DistanceBetweenPhaseABmEditFieldLabel.HorizontalAlignment = 'right';
+            app.DistanceBetweenPhaseABmEditFieldLabel.FontColor = [1 1 1];
+            app.DistanceBetweenPhaseABmEditFieldLabel.Position = [12 120 187 22];
+            app.DistanceBetweenPhaseABmEditFieldLabel.Text = 'Distance Between Phase A&B (m)';
+
+            % Create DistanceBetweenPhaseABmEditField
+            app.DistanceBetweenPhaseABmEditField = uieditfield(app.Unsymmetricalspacing, 'numeric');
+            app.DistanceBetweenPhaseABmEditField.FontColor = [1 1 1];
+            app.DistanceBetweenPhaseABmEditField.BackgroundColor = [0.502 0.502 0.502];
+            app.DistanceBetweenPhaseABmEditField.Position = [272 113 58 37];
+
+            % Create DistanceBetweenPhaseBCmEditFieldLabel
+            app.DistanceBetweenPhaseBCmEditFieldLabel = uilabel(app.Unsymmetricalspacing);
+            app.DistanceBetweenPhaseBCmEditFieldLabel.HorizontalAlignment = 'right';
+            app.DistanceBetweenPhaseBCmEditFieldLabel.FontColor = [1 1 1];
+            app.DistanceBetweenPhaseBCmEditFieldLabel.Position = [11 68 188 22];
+            app.DistanceBetweenPhaseBCmEditFieldLabel.Text = 'Distance Between Phase B&C (m)';
+
+            % Create DistanceBetweenPhaseBCmEditField
+            app.DistanceBetweenPhaseBCmEditField = uieditfield(app.Unsymmetricalspacing, 'numeric');
+            app.DistanceBetweenPhaseBCmEditField.FontColor = [1 1 1];
+            app.DistanceBetweenPhaseBCmEditField.BackgroundColor = [0.502 0.502 0.502];
+            app.DistanceBetweenPhaseBCmEditField.Position = [272 61 58 37];
+
+            % Create DistanceBetweenPhaseACmEditFieldLabel
+            app.DistanceBetweenPhaseACmEditFieldLabel = uilabel(app.Unsymmetricalspacing);
+            app.DistanceBetweenPhaseACmEditFieldLabel.HorizontalAlignment = 'right';
+            app.DistanceBetweenPhaseACmEditFieldLabel.FontColor = [1 1 1];
+            app.DistanceBetweenPhaseACmEditFieldLabel.Position = [11 17 188 22];
+            app.DistanceBetweenPhaseACmEditFieldLabel.Text = 'Distance Between Phase A&C (m)';
+
+            % Create DistanceBetweenPhaseACmEditField
+            app.DistanceBetweenPhaseACmEditField = uieditfield(app.Unsymmetricalspacing, 'numeric');
+            app.DistanceBetweenPhaseACmEditField.FontColor = [1 1 1];
+            app.DistanceBetweenPhaseACmEditField.BackgroundColor = [0.502 0.502 0.502];
+            app.DistanceBetweenPhaseACmEditField.Position = [272 9 58 37];
+
+            % Create Resistivity
+            app.Resistivity = uipanel(app.Panel);
+            app.Resistivity.BorderType = 'none';
+            app.Resistivity.Visible = 'off';
+            app.Resistivity.BackgroundColor = [0.651 0.651 0.651];
+            app.Resistivity.Position = [430 315 155 79];
+
+            % Create ResistivityEditFieldLabel
+            app.ResistivityEditFieldLabel = uilabel(app.Resistivity);
+            app.ResistivityEditFieldLabel.HorizontalAlignment = 'right';
+            app.ResistivityEditFieldLabel.FontColor = [1 1 1];
+            app.ResistivityEditFieldLabel.Position = [-1 19 96 22];
+            app.ResistivityEditFieldLabel.Text = 'Resistivity (Ω.m) ';
+
+            % Create ResistivityEditField
+            app.ResistivityEditField = uieditfield(app.Resistivity, 'numeric');
+            app.ResistivityEditField.FontColor = [1 1 1];
+            app.ResistivityEditField.BackgroundColor = [0.502 0.502 0.502];
+            app.ResistivityEditField.Position = [99 12 58 37];
+
+            % Create ShortModel
+            app.ShortModel = uieditfield(app.Panel, 'text');
+            app.ShortModel.Editable = 'off';
+            app.ShortModel.FontColor = [1 1 1];
+            app.ShortModel.BackgroundColor = [0.502 0.502 0.502];
+            app.ShortModel.Visible = 'off';
+            app.ShortModel.Position = [328 426 100 22];
+            app.ShortModel.Value = 'Short Model';
+
+            % Create MediumModel
+            app.MediumModel = uieditfield(app.Panel, 'text');
+            app.MediumModel.Editable = 'off';
+            app.MediumModel.FontColor = [1 1 1];
+            app.MediumModel.BackgroundColor = [0.502 0.502 0.502];
+            app.MediumModel.Visible = 'off';
+            app.MediumModel.Position = [328 425 100 22];
+            app.MediumModel.Value = 'Medium Model';
+
+            % Create Symmetricalspacing
+            app.Symmetricalspacing = uipanel(app.Panel);
+            app.Symmetricalspacing.BorderType = 'none';
+            app.Symmetricalspacing.BackgroundColor = [0.651 0.651 0.651];
+            app.Symmetricalspacing.Position = [10 8 411 172];
+
+            % Create DistanceBetweenPhasesmEditFieldLabel
+            app.DistanceBetweenPhasesmEditFieldLabel = uilabel(app.Symmetricalspacing);
+            app.DistanceBetweenPhasesmEditFieldLabel.HorizontalAlignment = 'right';
+            app.DistanceBetweenPhasesmEditFieldLabel.FontColor = [1 1 1];
+            app.DistanceBetweenPhasesmEditFieldLabel.Position = [9 119 166 22];
+            app.DistanceBetweenPhasesmEditFieldLabel.Text = 'Distance Between Phases (m)';
+
+            % Create DistanceBetweenPhasesmEditField
+            app.DistanceBetweenPhasesmEditField = uieditfield(app.Symmetricalspacing, 'numeric');
+            app.DistanceBetweenPhasesmEditField.FontColor = [1 1 1];
+            app.DistanceBetweenPhasesmEditField.BackgroundColor = [0.502 0.502 0.502];
+            app.DistanceBetweenPhasesmEditField.Position = [269 112 57 37];
+
+            % Create TLParametersModelTab
+            app.TLParametersModelTab = uitab(app.TabGroup);
+            app.TLParametersModelTab.Title = 'TL Parameters & Model ';
+            app.TLParametersModelTab.BackgroundColor = [1 1 1];
+
+            % Create Panel_2
+            app.Panel_2 = uipanel(app.TLParametersModelTab);
+            app.Panel_2.BackgroundColor = [0.651 0.651 0.651];
+            app.Panel_2.Position = [78 52 613 516];
+
+            % Create Panel_3
+            app.Panel_3 = uipanel(app.Panel_2);
+            app.Panel_3.ForegroundColor = [0.149 0.149 0.149];
+            app.Panel_3.BackgroundColor = [0.149 0.149 0.149];
+            app.Panel_3.Position = [146 99 320 209];
+
+            % Create AEditFieldLabel
+            app.AEditFieldLabel = uilabel(app.Panel_3);
+            app.AEditFieldLabel.BackgroundColor = [0.149 0.149 0.149];
+            app.AEditFieldLabel.HorizontalAlignment = 'right';
+            app.AEditFieldLabel.FontColor = [1 1 1];
+            app.AEditFieldLabel.Position = [5 134 10 22];
+            app.AEditFieldLabel.Text = 'A';
+
+            % Create AEditField
+            app.AEditField = uieditfield(app.Panel_3, 'text');
+            app.AEditField.Editable = 'off';
+            app.AEditField.FontColor = [1 1 1];
+            app.AEditField.BackgroundColor = [0.149 0.149 0.149];
+            app.AEditField.Position = [23 134 129 22];
+
+            % Create CEditFieldLabel
+            app.CEditFieldLabel = uilabel(app.Panel_3);
+            app.CEditFieldLabel.HorizontalAlignment = 'right';
+            app.CEditFieldLabel.FontColor = [1 1 1];
+            app.CEditFieldLabel.Position = [-9 43 25 22];
+            app.CEditFieldLabel.Text = 'C';
+
+            % Create CEditField
+            app.CEditField = uieditfield(app.Panel_3, 'text');
+            app.CEditField.Editable = 'off';
+            app.CEditField.FontColor = [1 1 1];
+            app.CEditField.BackgroundColor = [0.149 0.149 0.149];
+            app.CEditField.Position = [24 43 129 22];
+
+            % Create BEditFieldLabel
+            app.BEditFieldLabel = uilabel(app.Panel_3);
+            app.BEditFieldLabel.HorizontalAlignment = 'right';
+            app.BEditFieldLabel.FontColor = [1 1 1];
+            app.BEditFieldLabel.Position = [148 134 25 22];
+            app.BEditFieldLabel.Text = 'B';
+
+            % Create BEditField
+            app.BEditField = uieditfield(app.Panel_3, 'text');
+            app.BEditField.Editable = 'off';
+            app.BEditField.FontColor = [1 1 1];
+            app.BEditField.BackgroundColor = [0.149 0.149 0.149];
+            app.BEditField.Position = [181 134 129 22];
+
+            % Create DEditFieldLabel
+            app.DEditFieldLabel = uilabel(app.Panel_3);
+            app.DEditFieldLabel.HorizontalAlignment = 'right';
+            app.DEditFieldLabel.FontColor = [1 1 1];
+            app.DEditFieldLabel.Position = [149 43 25 22];
+            app.DEditFieldLabel.Text = 'D';
+
+            % Create DEditField
+            app.DEditField = uieditfield(app.Panel_3, 'text');
+            app.DEditField.Editable = 'off';
+            app.DEditField.FontColor = [1 1 1];
+            app.DEditField.BackgroundColor = [0.149 0.149 0.149];
+            app.DEditField.Position = [182 43 129 22];
+
+            % Create EditField
+            app.EditField = uieditfield(app.Panel_2, 'text');
+            app.EditField.Editable = 'off';
+            app.EditField.BackgroundColor = [0 0 0];
+            app.EditField.Position = [47 283 100 10];
+
+            % Create EditField_2
+            app.EditField_2 = uieditfield(app.Panel_2, 'text');
+            app.EditField_2.Editable = 'off';
+            app.EditField_2.BackgroundColor = [0 0 0];
+            app.EditField_2.Position = [48 112 100 10];
+
+            % Create EditField_3
+            app.EditField_3 = uieditfield(app.Panel_2, 'text');
+            app.EditField_3.Editable = 'off';
+            app.EditField_3.BackgroundColor = [0 0 0];
+            app.EditField_3.Position = [466 283 100 10];
+
+            % Create EditField_4
+            app.EditField_4 = uieditfield(app.Panel_2, 'text');
+            app.EditField_4.Editable = 'off';
+            app.EditField_4.BackgroundColor = [0 0 0];
+            app.EditField_4.Position = [466 112 100 10];
+
+            % Create Sm
+            app.Sm = uieditfield(app.Panel_2, 'text');
+            app.Sm.Editable = 'off';
+            app.Sm.HorizontalAlignment = 'center';
+            app.Sm.FontSize = 18;
+            app.Sm.FontColor = [1 1 1];
+            app.Sm.BackgroundColor = [0.149 0.149 0.149];
+            app.Sm.Visible = 'off';
+            app.Sm.Position = [245 307 128 27];
+            app.Sm.Value = 'Short Model';
+
+            % Create PI
+            app.PI = uieditfield(app.Panel_2, 'text');
+            app.PI.Editable = 'off';
+            app.PI.HorizontalAlignment = 'center';
+            app.PI.FontSize = 18;
+            app.PI.FontColor = [1 1 1];
+            app.PI.BackgroundColor = [0.149 0.149 0.149];
+            app.PI.Visible = 'off';
+            app.PI.Position = [222 307 171 27];
+            app.PI.Value = 'Medium Model ( Π )';
+
+            % Create T
+            app.T = uieditfield(app.Panel_2, 'text');
+            app.T.Editable = 'off';
+            app.T.HorizontalAlignment = 'center';
+            app.T.FontSize = 18;
+            app.T.FontColor = [1 1 1];
+            app.T.BackgroundColor = [0.149 0.149 0.149];
+            app.T.Visible = 'off';
+            app.T.Position = [223 307 171 27];
+            app.T.Value = 'Medium Model ( T )';
+
+            % Create ResistanceEditFieldLabel
+            app.ResistanceEditFieldLabel = uilabel(app.Panel_2);
+            app.ResistanceEditFieldLabel.HorizontalAlignment = 'right';
+            app.ResistanceEditFieldLabel.FontColor = [1 1 1];
+            app.ResistanceEditFieldLabel.Position = [49 387 64 22];
+            app.ResistanceEditFieldLabel.Text = 'Resistance';
+
+            % Create ResistanceEditField
+            app.ResistanceEditField = uieditfield(app.Panel_2, 'text');
+            app.ResistanceEditField.Editable = 'off';
+            app.ResistanceEditField.FontColor = [1 1 1];
+            app.ResistanceEditField.BackgroundColor = [0.502 0.502 0.502];
+            app.ResistanceEditField.Position = [135 387 99 22];
+
+            % Create InductanceEditFieldLabel
+            app.InductanceEditFieldLabel = uilabel(app.Panel_2);
+            app.InductanceEditFieldLabel.HorizontalAlignment = 'right';
+            app.InductanceEditFieldLabel.FontColor = [1 1 1];
+            app.InductanceEditFieldLabel.Position = [50 448 67 22];
+            app.InductanceEditFieldLabel.Text = 'Inductance ';
+
+            % Create InductanceEditField
+            app.InductanceEditField = uieditfield(app.Panel_2, 'text');
+            app.InductanceEditField.Editable = 'off';
+            app.InductanceEditField.FontColor = [1 1 1];
+            app.InductanceEditField.BackgroundColor = [0.502 0.502 0.502];
+            app.InductanceEditField.Position = [136 448 99 22];
+
+            % Create CapacitanceEditFieldLabel
+            app.CapacitanceEditFieldLabel = uilabel(app.Panel_2);
+            app.CapacitanceEditFieldLabel.HorizontalAlignment = 'right';
+            app.CapacitanceEditFieldLabel.FontColor = [1 1 1];
+            app.CapacitanceEditFieldLabel.Position = [333 421 75 22];
+            app.CapacitanceEditFieldLabel.Text = 'Capacitance ';
+
+            % Create CapacitanceEditField
+            app.CapacitanceEditField = uieditfield(app.Panel_2, 'text');
+            app.CapacitanceEditField.Editable = 'off';
+            app.CapacitanceEditField.BackgroundColor = [0.502 0.502 0.502];
+            app.CapacitanceEditField.Position = [431 421 99 22];
+
+            % Create TextArea_2
+            app.TextArea_2 = uitextarea(app.TLParametersModelTab);
+            app.TextArea_2.HorizontalAlignment = 'center';
+            app.TextArea_2.FontSize = 24;
+            app.TextArea_2.FontColor = [1 1 1];
+            app.TextArea_2.BackgroundColor = [0.0745 0.6235 1];
+            app.TextArea_2.Position = [79 576 611 43];
+            app.TextArea_2.Value = {'Calculations'};
+
+            % Create CaseITab
+            app.CaseITab = uitab(app.TabGroup);
+            app.CaseITab.Title = 'Case I';
+            app.CaseITab.BackgroundColor = [0.8 0.8 0.8];
+
+            % Create V_R
+            app.V_R = uiaxes(app.CaseITab);
+            title(app.V_R, 'Voltage Reg.%')
+            xlabel(app.V_R, 'Active Power (KW)')
+            zlabel(app.V_R, 'Z')
+            app.V_R.FontWeight = 'bold';
+            app.V_R.TitleHorizontalAlignment = 'left';
+            app.V_R.Position = [75 347 616 247];
+
+            % Create Eff
+            app.Eff = uiaxes(app.CaseITab);
+            title(app.Eff, 'Efficiency.%')
+            xlabel(app.Eff, 'Active Power (KW)')
+            zlabel(app.Eff, 'Z')
+            app.Eff.FontWeight = 'bold';
+            app.Eff.TitleHorizontalAlignment = 'left';
+            app.Eff.Position = [74 68 617 247];
+
+            % Create CaseIITab
+            app.CaseIITab = uitab(app.TabGroup);
+            app.CaseIITab.Title = 'Case II';
+            app.CaseIITab.BackgroundColor = [0.8 0.8 0.8];
+
+            % Create vRlag
+            app.vRlag = uiaxes(app.CaseIITab);
+            title(app.vRlag, 'Voltage Reg.%')
+            xlabel(app.vRlag, 'Pf lag')
+            zlabel(app.vRlag, 'Z')
+            app.vRlag.FontWeight = 'bold';
+            app.vRlag.TitleHorizontalAlignment = 'left';
+            app.vRlag.Position = [0 379 361 240];
+
+            % Create vRlead
+            app.vRlead = uiaxes(app.CaseIITab);
+            title(app.vRlead, 'Voltage Reg.%')
+            xlabel(app.vRlead, 'Pf kead')
+            zlabel(app.vRlead, 'Z')
+            app.vRlead.FontWeight = 'bold';
+            app.vRlead.TitleHorizontalAlignment = 'left';
+            app.vRlead.Position = [382 379 361 240];
+
+            % Create efflag
+            app.efflag = uiaxes(app.CaseIITab);
+            title(app.efflag, 'Efficiency.%')
+            xlabel(app.efflag, 'Pf lag')
+            zlabel(app.efflag, 'Z')
+            app.efflag.FontWeight = 'bold';
+            app.efflag.TitleHorizontalAlignment = 'left';
+            app.efflag.Position = [1 66 361 240];
+
+            % Create efflead
+            app.efflead = uiaxes(app.CaseIITab);
+            title(app.efflead, 'Efficiency.%')
+            xlabel(app.efflead, 'Pf lead')
+            zlabel(app.efflead, 'Z')
+            app.efflead.FontWeight = 'bold';
+            app.efflead.TitleHorizontalAlignment = 'left';
+            app.efflead.Position = [383 66 361 240];
+
+            % Show the figure after all components are created
+            app.UIFigure.Visible = 'on';
+        end
+    end
+
+    % App creation and deletion
+    methods (Access = public)
+
+        % Construct app
+        function app = Power_Project
+
+            % Create UIFigure and components
+            createComponents(app)
+
+            % Register the app with App Designer
+            registerApp(app, app.UIFigure)
+
+            if nargout == 0
+                clear app
+            end
+        end
+
+        % Code that executes before app deletion
+        function delete(app)
+
+            % Delete UIFigure when app is deleted
+            delete(app.UIFigure)
+        end
+    end
+end
